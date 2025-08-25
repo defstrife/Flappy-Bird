@@ -4,6 +4,8 @@ import pipe as Pipe
 import button as Button
 import sys
 import os
+import sqlite3
+import databasemanager
 
 pygame.init()
 
@@ -24,6 +26,15 @@ running = True
 background = pygame.image.load(resource_path("background.png"))
 background = pygame.transform.scale(background, (WIDTH, HEIGHT))
 clock = pygame.time.Clock()
+db_manager = databasemanager.DatabaseManager("game_database.db")
+records = db_manager.get_top_3_records()
+print(records)
+
+def get_record_from_records(pos):
+    try:
+        return records[pos]
+    except:
+        return 0
 
 def main():
     bird = Bird.Bird()
@@ -36,6 +47,11 @@ def main():
     start_button = Button.Button(WIDTH/2 - 100, HEIGHT/2 - 40, 80, 200, (0, 200, 0), "Start", (0, 0, 0))
     restart_button = Button.Button(WIDTH/2 - 100, HEIGHT/2 - 40, 80, 200, (255, 200, 0), "Restart", (0, 0, 0))
     exit_button = Button.Button(WIDTH/2 - 100, HEIGHT/2 + 80, 80, 200, (200, 0, 0), "Exit", (0, 0, 0))
+    high_score_font = pygame.font.SysFont(None, 72)
+    score_line_one = high_score_font.render(f"Top 3 Scores:", True, (0,0,0))
+    score_line_two = high_score_font.render(f"{get_record_from_records(0)}", True, (0,0,0))
+    score_line_three = high_score_font.render(f"{get_record_from_records(1)}", True, (0,0,0))
+    score_line_four = high_score_font.render(f"{get_record_from_records(2)}", True, (0,0,0))
 
     while running:
         clock.tick(60)
@@ -80,6 +96,7 @@ def main():
                 pipe.update()
                 if pipe.collide(bird):
                     game_state = GAME_OVER
+                    db_manager.add_record(score)
                 if pipe.x + 50 < bird.x and not pipe.passed:
                     pipe.passed = True
                     score += 1
@@ -88,6 +105,7 @@ def main():
 
             if bird.y > HEIGHT or bird.y < 0:
                 game_state = GAME_OVER
+                db_manager.add_record(score)
 
             # # bird.draw(screen)
             # rotated_bird = bird.get_rotated_image()
@@ -103,8 +121,17 @@ def main():
         if game_state == MENU:
             start_button.draw(screen)
             exit_button.draw(screen)
+            screen.blit(score_line_one, (40, 50))
+            screen.blit(score_line_two, (40, 90))
+            screen.blit(score_line_three, (40, 130))
+            screen.blit(score_line_four, (40, 170))
         
         elif game_state == GAME_OVER:
+            records = db_manager.get_top_3_records()
+            screen.blit(score_line_one, (40, 50))
+            screen.blit(score_line_two, (40, 90))
+            screen.blit(score_line_three, (40, 130))
+            screen.blit(score_line_four, (40, 170))
             restart_button.draw(screen)
             game_over_font = pygame.font.SysFont(None, 60)
             game_over_line_one = game_over_font.render(f"Game Over!", True, (0,0,0))
